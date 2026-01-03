@@ -1,0 +1,1 @@
+package com.example.sso_auth_server.controllerimport org.springframework.web.bind.annotation.GetMappingimport org.springframework.web.bind.annotation.RestController@RestControllerclass HomeController {    @GetMapping("/")    fun home(): String {        return "인증 서버(Authorization Server)에 오신 것을 환영합니다! (로그인 성공)"    }}
