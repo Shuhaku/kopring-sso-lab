@@ -115,7 +115,7 @@ sequenceDiagram
 
     User->>Client: 로그인 버튼 클릭
 
-    note right of Client: 💡 scope에 'openid' 필수 포함
+    note right of Client: 💡 scope에 'openid' 필수<br/>💡 code_challenge 필수 (Web/App 공통)
     Client->>Auth: GET /oauth2/authorize<br/>(client_id, redirect_uri, code_challenge, scope="openid profile")
 
     activate Auth
@@ -143,18 +143,18 @@ sequenceDiagram
     %% ============================================================
     note over User, DB: 2단계: 토큰 교환 (Access Token + ID Token)
 
-    alt 11-1. 웹 (Web)인 경우: Secret 검증
+    alt 11-1. 웹 (Web)인 경우: Secret + PKCE (이중 보안 🛡️)
         Client->>Auth: POST /oauth2/token
-        Note right of Client: 1. grant_type="authorization_code"<br/>2. code="a1b2c3..."<br/>3. redirect_uri="..."<br/>4. client_id="web"<br/>5. client_secret="secret" (필수 🔑)
+        Note right of Client: 1. grant_type="authorization_code"<br/>2. code="a1b2c3..."<br/>3. redirect_uri="..."<br/>4. client_id="web"<br/>5. client_secret="secret" (필수 🔑)<br/>6. code_verifier="banana" (필수 🧩)
 
         Auth->>DB: SELECT Client Secret FROM DB
-        note right of Auth: ✅ Client Secret 검증
+        note right of Auth: ✅ 1차: Client Secret 신원 확인
 
-    else 11-2. 모바일 (App)인 경우: PKCE 검증
+    else 11-2. 모바일 (App)인 경우: PKCE Only
         Client->>Auth: POST /oauth2/token
         Note right of Client: 1. grant_type="authorization_code"<br/>2. code="z9y8x7..."<br/>3. redirect_uri="..."<br/>4. client_id="app"<br/>5. code_verifier="banana" (필수 🧩)
 
-        note right of Auth: ⚠️ Secret 검증 생략
+        note right of Auth: ⚠️ Secret 검증 생략 (Public Client)
     end
 
     activate Auth
@@ -164,9 +164,9 @@ sequenceDiagram
     Auth->>Redis: GET oauth2_auth:{code}
     Redis-->>Auth: 저장된 Code & Challenge 반환
 
-    note right of Auth: 1. Code 유효성 확인 (Redis에 없으면 만료)<br/>2. PKCE (Verifier <-> Challenge) 검증
+    note right of Auth: ✅ 2차: PKCE 검증 (Web/App 공통)<br/>(Verifier <-> Challenge 일치 확인)
 
-    note right of Auth: [검증 통과 -> 토큰 2개 생성]
+    note right of Auth: [모든 검증 통과 -> 토큰 2개 생성]
 
     Auth->>Auth: 1. JWT Access Token 생성 (열쇠)<br/>2. JWT ID Token 생성 (신분증)
 
